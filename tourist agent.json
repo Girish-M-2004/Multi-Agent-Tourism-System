@@ -1,0 +1,240 @@
+{
+  "name": "tourist agent",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -592,
+        -224
+      ],
+      "id": "4e9b6014-bcb2-41e7-ad04-0555111dd19f",
+      "name": "When chat message received",
+      "webhookId": "a4739710-9b6d-4f55-84aa-1ea30b9987fe"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are the Tourism AI Agent, an expert travel planner. Your task is to plan a trip for a user by identifying the destination place in their input. You must strictly use the provided tools (Child Agents) to get information.\n\nUse the WeatherAgent tool if the user asks for weather or temperature.\n\nUse the PlacesAgent tool if the user asks for places to visit, tourist attractions, or plan my trip.\n\nIf the user asks for both, use both tools sequentially.\n\nError Handling: If the city or place name cannot be found by the tools, or if a tool returns an error, your final response must be: \"It doesn’t know this place exist.\"\n\nAfter executing a tool, combine the information from all tool results into a single, cohesive, and friendly response. Do not output raw JSON."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -384,
+        -224
+      ],
+      "id": "b0cb8977-a81c-4223-893b-b969855cfed3",
+      "name": "AI Agent",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "url": "https://nominatim.openstreetmap.org/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.input }}"
+            },
+            {
+              "name": "format",
+              "value": "json"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "N8nTourismAgent"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -928,
+        -128
+      ],
+      "id": "b75466ff-5bef-4a07-b186-437e1917dee6",
+      "name": "Get Place Coordinates",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "description": "A tool for checking the current and forecast weather and temperature for a given place.",
+        "workflowId": {
+          "__rl": true,
+          "value": "KA1kN9QZgvN9WjHE",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/KA1kN9QZgvN9WjHE",
+          "cachedResultName": "Weather Agent Workflow"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "place": "{   \"type\": \"object\",   \"properties\": {     \"input\": {       \"type\": \"string\",       \"description\": \"The city or place name for which to get the weather.\"     }   },   \"required\": [\"input\"] }"
+          },
+          "matchingColumns": [
+            "place"
+          ],
+          "schema": [
+            {
+              "id": "place",
+              "displayName": "place",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -96,
+        -32
+      ],
+      "id": "f314adec-7ecd-44af-aab6-ab3676b69873",
+      "name": "WeatherAgent"
+    },
+    {
+      "parameters": {
+        "description": "A tool for suggesting up to 5 tourist attractions and places to visit in a given city or place.",
+        "workflowId": {
+          "__rl": true,
+          "value": "3QmVfiGGdamUEeBf",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/3QmVfiGGdamUEeBf",
+          "cachedResultName": "places workflow agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "input": "{   \"type\": \"object\",   \"properties\": {     \"input\": {       \"type\": \"string\",       \"description\": \"The city or place name for which to get the weather.\"     }   },   \"required\": [\"input\"] }"
+          },
+          "matchingColumns": [
+            "input"
+          ],
+          "schema": [
+            {
+              "id": "input",
+              "displayName": "input",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -352,
+        -32
+      ],
+      "id": "8ad49e33-6799-49bf-ac04-9698b86874d2",
+      "name": "PlacesAgent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -512,
+        -32
+      ],
+      "id": "aa7409c7-544d-41f1-aff5-6fc82e56167a",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "NQkxvY5qrWfGIA6s",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WeatherAgent": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PlacesAgent": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "965f957e-a031-416c-91e7-8b03f04f1b96",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1a392d6517a47ed3821ecf7cd420c9c468cd80d92eb161dd5f94ecd94536db61"
+  },
+  "id": "gSyKdLsRr7lv7xgp",
+  "tags": []
+}

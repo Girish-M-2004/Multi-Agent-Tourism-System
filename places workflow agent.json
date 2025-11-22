@@ -1,0 +1,190 @@
+{
+  "name": "places workflow agent",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "input"
+            }
+          ]
+        }
+      },
+      "id": "c055762a-8fe7-4141-a639-df2372f30060",
+      "typeVersion": 1.1,
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "position": [
+        -64,
+        320
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "gSyKdLsRr7lv7xgp",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/gSyKdLsRr7lv7xgp",
+          "cachedResultName": "tourist agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "place": "={{ $json.input }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "place",
+              "displayName": "place",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.3,
+      "position": [
+        144,
+        320
+      ],
+      "id": "7b440967-8192-4269-bab2-48aaf62423a2",
+      "name": "Get Coordinates",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "url": "https://overpass-api.de/api/interpreter",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "data",
+              "value": "=[out:json]; node[\"tourism\"=\"attraction\"](around:5000,{{ $node[\"Get Coordinates\"].json.output[0].lat }},{{ $node[\"Get Coordinates\"].json.output[0].lon }}); out 5;"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        352,
+        320
+      ],
+      "id": "147d865b-9cc2-4b41-b17d-62b15169997f",
+      "name": "Call Overpass API",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b4c81cbe-c37e-456b-905f-ea170a3b8e7d",
+              "name": "places_info",
+              "value": "=And these are the places you can go:\n- {{ $node[\"Call Overpass API\"].json.elements.slice(0, 5).map(e => e.tags.name).filter(Boolean).join('\\n- ') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        320
+      ],
+      "id": "8bb461b5-e91b-4092-bfbb-e725de9384bb",
+      "name": "Format Places Output",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.places_info }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        768,
+        320
+      ],
+      "id": "6faad94f-c6ef-42ce-a49c-26677d938ce2",
+      "name": "Respond to Webhook",
+      "alwaysOutputData": true
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Get Coordinates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Coordinates": {
+      "main": [
+        [
+          {
+            "node": "Call Overpass API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Overpass API": {
+      "main": [
+        [
+          {
+            "node": "Format Places Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Places Output": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "043a788c-cbc9-4791-973c-e1033a6221bc",
+  "meta": {
+    "instanceId": "1a392d6517a47ed3821ecf7cd420c9c468cd80d92eb161dd5f94ecd94536db61"
+  },
+  "id": "3QmVfiGGdamUEeBf",
+  "tags": []
+}
